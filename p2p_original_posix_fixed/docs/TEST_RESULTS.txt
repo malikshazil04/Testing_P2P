@@ -1,0 +1,32 @@
+Verification of repaired integrated build on Linux (POSIX UDP sockets)
+Compiler:
+g++ (Debian 14.2.0-19) 14.2.0
+Build flags: C++17/C11, -Wall -Wextra -Wpedantic -Werror -O2 -pthread
+Full make test output:
+./build/regression
+PASS: list is only a hint; challenge mismatch, advertised-port rewrite, replayed/wrong-endpoint LEAVE rejected
+PASS: unsafe/oversized/colliding manifests, out-of-range and unsolicited chunks rejected; HAVE snapshot and individual updates correct
+PASS: durable catalog, chunk hash recovery, corruption excluded, no-clobber verified assembly
+python3 tests/lan_test.py
+PASS: 4 nodes, one bootstrap chain, broadcasts disabled, every node sees all 3 peers
+PASS: wrong group key cannot enter mesh
+PASS: encrypted file transfer of non-aligned >2 MiB, byte-for-byte and SHA-256 match
+PASS: existing output protected
+PASS: bootstrap removal does not collapse remaining mesh
+PASS: persistent identity, peer-cache rejoin, catalog and verified chunks recovered
+PASS: delayed bootstrap retried
+PASS: new member downloads verified file after original publisher/bootstrap is gone
+PASS: dropped JOIN_ACK/CONFIRM and deterministic CHUNK_DATA loss recovered
+Additional independent process tests:
+PASS: duplicate UDP bind and data-directory identity lock rejected
+PASS: graceful /quit sent session-checked LEAVE and removed peer
+Runtime dependency check (ldd):
+	linux-vdso.so.1 (0x00007fe74a6e6000)
+	libstdc++.so.6 => /lib/x86_64-linux-gnu/libstdc++.so.6 (0x00007fe74a3ce000)
+	libgcc_s.so.1 => /lib/x86_64-linux-gnu/libgcc_s.so.1 (0x00007fe74a3a1000)
+	libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007fe74a1ad000)
+	libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007fe74a0bd000)
+	/lib64/ld-linux-x86-64.so.2 (0x00007fe74a6e8000)
+No OpenSSL headers or linked libcrypto/libssl; Python is only the test harness.
+The UDP loss test deliberately drops the first JOIN_ACK and confirmation and every 31st CHUNK_DATA frame, then verifies the reconstructed bytes.
+Limitations: Linux loopback sockets and local UDP test relay, not physical LAN/WSL/Windows. No independent security audit or formal all-bugs-free claim.
